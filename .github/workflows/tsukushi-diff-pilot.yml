@@ -1,0 +1,51 @@
+name: Shared CI trial - Tsukushi PR 4 diff
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_sha:
+        description: Exact base commit SHA from PR 4
+        required: true
+        type: string
+      head_sha:
+        description: Exact head commit SHA from PR 4
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  diff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Fetch and check Tsukushi PR 4 without running its code
+        shell: bash
+        env:
+          BASE_SHA: ${{ inputs.base_sha }}
+          HEAD_SHA: ${{ inputs.head_sha }}
+        run: |
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            printf '%s\n' 'Invalid commit SHA' >&2
+            exit 2
+          fi
+          repo=$(mktemp -d)
+          trap 'rm -rf -- "$repo"' EXIT
+          git -C "$repo" init --quiet --bare
+          git -C "$repo" fetch --quiet --no-tags https://github.com/kym075/Tsukushi-notebook.git \
+            'refs/heads/main:refs/heads/pilot-main' \
+            'refs/pull/4/head:refs/heads/pilot-head'
+          if [[ "$(git -C "$repo" rev-parse refs/heads/pilot-head)" != "$HEAD_SHA" ]]; then
+            printf '%s\n' 'PR head changed before fetch' >&2
+            exit 2
+          fi
+          git -C "$repo" merge-base --is-ancestor "$BASE_SHA" refs/heads/pilot-main
+          node checks/diff-check.mjs "$repo" "$BASE_SHA" "$HEAD_SHA"
