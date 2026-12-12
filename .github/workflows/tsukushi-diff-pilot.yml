@@ -1,14 +1,18 @@
-name: Shared CI trial - Tsukushi PR 4 diff
+name: Shared CI - Tsukushi PR diff
 
 on:
   workflow_dispatch:
     inputs:
+      pr_number:
+        description: Open pull request targeting main
+        required: true
+        type: string
       base_sha:
-        description: Exact base commit SHA from PR 4
+        description: Exact base commit SHA from the PR
         required: true
         type: string
       head_sha:
-        description: Exact head commit SHA from PR 4
+        description: Exact head commit SHA from the PR
         required: true
         type: string
 
@@ -27,14 +31,15 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Fetch and check Tsukushi PR 4 without running its code
+      - name: Fetch and check the Tsukushi PR without running its code
         shell: bash
         env:
+          PR_NUMBER: ${{ inputs.pr_number }}
           BASE_SHA: ${{ inputs.base_sha }}
           HEAD_SHA: ${{ inputs.head_sha }}
         run: |
-          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            printf '%s\n' 'Invalid commit SHA' >&2
+          if [[ ! "$PR_NUMBER" =~ ^[1-9][0-9]{0,9}$ || ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            printf '%s\n' 'Invalid PR number or commit SHA' >&2
             exit 2
           fi
           repo=$(mktemp -d)
@@ -42,7 +47,7 @@ jobs:
           git -C "$repo" init --quiet --bare
           git -C "$repo" fetch --quiet --no-tags https://github.com/kym075/Tsukushi-notebook.git \
             'refs/heads/main:refs/heads/pilot-main' \
-            'refs/pull/4/head:refs/heads/pilot-head'
+            "refs/pull/$PR_NUMBER/head:refs/heads/pilot-head"
           if [[ "$(git -C "$repo" rev-parse refs/heads/pilot-head)" != "$HEAD_SHA" ]]; then
             printf '%s\n' 'PR head changed before fetch' >&2
             exit 2
