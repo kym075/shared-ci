@@ -1,14 +1,14 @@
-name: Shared CI trial - Tsukushi PR 4 diff
+name: Shared CI trial - Tsukushi draft probe
 
 on:
   workflow_dispatch:
     inputs:
       base_sha:
-        description: Exact base commit SHA from PR 4
+        description: Exact base commit SHA from the draft probe PR
         required: true
         type: string
       head_sha:
-        description: Exact head commit SHA from PR 4
+        description: Exact head commit SHA from the draft probe PR
         required: true
         type: string
 
@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Fetch and check Tsukushi PR 4 without running its code
+      - name: Fetch and check the Tsukushi draft probe without running its code
         shell: bash
         env:
           BASE_SHA: ${{ inputs.base_sha }}
@@ -42,7 +42,7 @@ jobs:
           git -C "$repo" init --quiet --bare
           git -C "$repo" fetch --quiet --no-tags https://github.com/kym075/Tsukushi-notebook.git \
             'refs/heads/main:refs/heads/pilot-main' \
-            'refs/pull/4/head:refs/heads/pilot-head'
+            'refs/heads/test/shared-ci-probe:refs/heads/pilot-head'
           if [[ "$(git -C "$repo" rev-parse refs/heads/pilot-head)" != "$HEAD_SHA" ]]; then
             printf '%s\n' 'PR head changed before fetch' >&2
             exit 2
